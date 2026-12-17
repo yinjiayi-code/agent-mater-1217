@@ -52,6 +52,34 @@
 
 提交为单行中文摘要（如 "知识库文件上传完成"、"rbac 模块基础功能完成"）。分支命名 `Feat_xxx`；PR 流程：Fork → 功能分支 → 提交 → 创建 PR。
 
+### 产物交付流程：`rongchuang-review-commit-push`
+
+用户发出 **`rongchuang-review-commit-push`** 一条指令时，按顺序完成下述三步（**不得跳步、不得自行简化**）。指令后可跟 commit 消息（如 `rongchuang-review-commit-push docs: 新增 xx`），未跟则在第二步开始前询问。
+
+**第一步：双智能体并行审查 + 用户人工确认**（用 Agent 工具在**同一条消息内并行启动**两个子智能体，二者独立审查、不参考对方结论）
+
+| 子智能体 | 角色 | 审查内容 |
+|---|---|---|
+| `AI-Review-Agent` | AI 审查员 | 以"接手实现的工程师"视角核对产物：与现有代码/文档的事实一致性（路径、字段、路由、数量）、遗漏与矛盾、内部表述冲突、可测试性、实现可行性 |
+| `My-Review-Agent` | 用户（需求方）审查员 | 以需求方视角核对：业务意图与范围是否符合预期、验收标准是否覆盖诉求、歧义与待人工确认项、产物是否可直接使用 |
+
+- 审查是**阻塞式**的，必须经过**两轮**都通过才算通过：
+  1. **机器审查**：两个子智能体都通过；任一未通过 → 按意见修订产物后**重跑双审查**，直到两者都通过；
+  2. **人工审查**：把两份审查结论（通过 / 问题清单 / 已修订项）与"待用户确认项"汇报给用户，**停下等待用户明确回复"通过"**；用户提出意见则修订后从第 1 轮重跑。
+- **禁止在用户未回复"通过"前进入第二步**；用户未回复时视为未通过，保持等待。
+
+**第二步：提交本地 git 仓库**
+
+- 提交前 `git status` 确认改动范围；**按路径 `git add -- <path>` 只提交本次产物**，不带入无关的未完成改动。
+- **commit 消息由用户指定**：指令后已跟消息则直接使用；否则先在第二步开头询问，拿到后再 `git commit`；**不得自行编造提交信息**（用户未给且未回复时保持不提交）。
+- 仓库级 git 身份：`user.name=ai`、`user.email=ai@local`（仅本仓库，非全局）。
+
+**第三步：推送远程 GitHub**
+
+- 远程名 `github` → `https://github.com/yinjiayi-code/agent-mater-1217.git`；默认推送当前分支 `master`：`git push github master`。
+- 推送后**必须验证**并报告结果：`git ls-remote github` 与 `git rev-list --left-right --count master...github/master`（应为 `0 0`）。
+- 需要同步 Gitee 时另说（`origin` 指向 Gitee，本流程默认不推送 `origin`）。
+
 ### 环境与配置
 
 - 复制 `.env.example` → `.env`；设置经 `BaseSettings` 加载，`core/config.py:get_settings()` 为 `lru_cache` 单例
